@@ -1771,12 +1771,14 @@ opcode! {
         /// For example, the [ublk](https://docs.kernel.org/block/ublk.html#usage-requirements)
         /// needs to set `addr` to some special value.
         addr: Option<u64> = None,
+        /// The value of the SQE's `len` field. Its meaning is command-specific.
+        len: u32 = 0,
     }
 
     pub const CODE = sys::IORING_OP_URING_CMD;
 
     pub fn build(self) -> Entry128 {
-        let UringCmd80 { fd, cmd_op, cmd, buf_index, addr } = self;
+        let UringCmd80 { fd, cmd_op, cmd, buf_index, addr, len } = self;
 
         let cmd1 = cmd[..16].try_into().unwrap();
         let cmd2 = cmd[16..].try_into().unwrap();
@@ -1795,6 +1797,7 @@ opcode! {
         if let Some(addr) = addr {
             sqe.__bindgen_anon_2.addr = addr;
         }
+        sqe.len = len;
         Entry128(Entry(sqe), cmd2)
     }
 }
