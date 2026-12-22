@@ -20,6 +20,10 @@ jobs:
         run: cargo test --target ${{ matrix.target }}
       - name: Test
         run: cargo run --package io-uring-test --features io-uring-test/ci --target ${{ matrix.target }}
+      - name: Test API (rustix)
+        run: cargo test --features rustix --target ${{ matrix.target }}
+      - name: Test (rustix)
+        run: cargo run --package io-uring-test --features io-uring-test/ci,io-uring-test/rustix --target ${{ matrix.target }}
 
   check-bench:
     runs-on: ubuntu-latest

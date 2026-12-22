@@ -19,6 +19,18 @@ pub(crate) struct Mmap {
 
 impl Mmap {
     /// Map `len` bytes starting from the offset `offset` in the file descriptor `fd` into memory.
+    #[cfg(feature = "rustix")]
+    pub fn new(fd: &OwnedFd, offset: libc::off_t, len: usize) -> io::Result<Mmap> {
+        // here, `mmap` will never return null
+        unsafe {
+            let addr = crate::sys::mmap(fd.as_raw_fd(), offset, len)?;
+            let addr = ptr::NonNull::new_unchecked(addr);
+            Ok(Mmap { addr, len })
+        }
+    }
+
+    /// Map `len` bytes starting from the offset `offset` in the file descriptor `fd` into memory.
+    #[cfg(not(feature = "rustix"))]
     pub fn new(fd: &OwnedFd, offset: libc::off_t, len: usize) -> io::Result<Mmap> {
         unsafe {
             match libc::mmap(
@@ -40,6 +52,13 @@ impl Mmap {
     }
 
     /// Do not make the stored memory accessible by child processes after a `fork`.
+    #[cfg(feature = "rustix")]
+    pub fn dontfork(&self) -> io::Result<()> {
+        unsafe { crate::sys::madvise_dontfork(self.addr.as_ptr(), self.len) }
+    }
+
+    /// Do not make the stored memory accessible by child processes after a `fork`.
+    #[cfg(not(feature = "rustix"))]
     pub fn dontfork(&self) -> io::Result<()> {
         match unsafe { libc::madvise(self.addr.as_ptr(), self.len, libc::MADV_DONTFORK) } {
             0 => Ok(()),
@@ -63,6 +82,9 @@ impl Mmap {
 impl Drop for Mmap {
     fn drop(&mut self) {
         unsafe {
+            #[cfg(feature = "rustix")]
+            crate::sys::munmap(self.addr.as_ptr(), self.len);
+            #[cfg(not(feature = "rustix"))]
             libc::munmap(self.addr.as_ptr(), self.len);
         }
     }
@@ -109,6 +131,9 @@ mod fd {
     impl Drop for OwnedFd {
         fn drop(&mut self) {
             unsafe {
+                #[cfg(feature = "rustix")]
+                rustix::io::close(self.0);
+                #[cfg(not(feature = "rustix"))]
                 libc::close(self.0);
             }
         }
