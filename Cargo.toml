@@ -20,6 +20,8 @@ members = [ "io-uring-test", "io-uring-bench" ]
 [features]
 overwrite = [ "bindgen" ]
 direct-syscall = [ "sc" ]
+# The system calls through rustix, with no C function called; wins over direct-syscall.
+rustix = [ "dep:rustix" ]
 io_safety = []
 
 [dependencies]
@@ -28,6 +30,7 @@ cfg-if = "1"
 
 libc = { version = "0.2.98", default-features = false }
 sc = { version = "0.2", optional = true }
+rustix = { version = "1.1", default-features = false, features = [ "std", "io_uring", "mm" ], optional = true }
 
 [build-dependencies]
 bindgen = { version = "0.69", optional = true }

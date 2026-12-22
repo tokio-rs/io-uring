@@ -11,6 +11,7 @@
     clippy::non_canonical_clone_impl
 )]
 
+#[cfg(not(feature = "rustix"))]
 use std::io;
 
 use libc::*;
@@ -42,6 +43,14 @@ cfg_if::cfg_if! {
     }
 }
 
+#[cfg(feature = "rustix")]
+#[path = "rustix.rs"]
+mod by_rustix;
+#[cfg(feature = "rustix")]
+pub(crate) use by_rustix::{
+    io_uring_enter, io_uring_register, io_uring_setup, madvise_dontfork, mmap, munmap,
+};
+
 #[cfg(feature = "bindgen")]
 const SYSCALL_REGISTER: c_long = __NR_io_uring_register as _;
 
@@ -60,7 +69,7 @@ const SYSCALL_ENTER: c_long = __NR_io_uring_enter as _;
 #[cfg(not(feature = "bindgen"))]
 const SYSCALL_ENTER: c_long = libc::SYS_io_uring_enter;
 
-#[cfg(feature = "direct-syscall")]
+#[cfg(all(feature = "direct-syscall", not(feature = "rustix")))]
 fn to_result(ret: c_int) -> io::Result<c_int> {
     if ret >= 0 {
         Ok(ret)
@@ -69,7 +78,7 @@ fn to_result(ret: c_int) -> io::Result<c_int> {
     }
 }
 
-#[cfg(not(feature = "direct-syscall"))]
+#[cfg(not(any(feature = "direct-syscall", feature = "rustix")))]
 fn to_result(ret: c_int) -> io::Result<c_int> {
     if ret >= 0 {
         Ok(ret)
@@ -78,7 +87,7 @@ fn to_result(ret: c_int) -> io::Result<c_int> {
     }
 }
 
-#[cfg(not(feature = "direct-syscall"))]
+#[cfg(not(any(feature = "direct-syscall", feature = "rustix")))]
 pub unsafe fn io_uring_register(
     fd: c_int,
     opcode: c_uint,
@@ -94,7 +103,7 @@ pub unsafe fn io_uring_register(
     ) as _)
 }
 
-#[cfg(feature = "direct-syscall")]
+#[cfg(all(feature = "direct-syscall", not(feature = "rustix")))]
 pub unsafe fn io_uring_register(
     fd: c_int,
     opcode: c_uint,
@@ -110,17 +119,17 @@ pub unsafe fn io_uring_register(
     ) as _)
 }
 
-#[cfg(not(feature = "direct-syscall"))]
+#[cfg(not(any(feature = "direct-syscall", feature = "rustix")))]
 pub unsafe fn io_uring_setup(entries: c_uint, p: *mut io_uring_params) -> io::Result<c_int> {
     to_result(syscall(SYSCALL_SETUP, entries as c_long, p as c_long) as _)
 }
 
-#[cfg(feature = "direct-syscall")]
+#[cfg(all(feature = "direct-syscall", not(feature = "rustix")))]
 pub unsafe fn io_uring_setup(entries: c_uint, p: *mut io_uring_params) -> io::Result<c_int> {
     to_result(sc::syscall2(SYSCALL_SETUP as usize, entries as usize, p as usize) as _)
 }
 
-#[cfg(not(feature = "direct-syscall"))]
+#[cfg(not(any(feature = "direct-syscall", feature = "rustix")))]
 pub unsafe fn io_uring_enter(
     fd: c_int,
     to_submit: c_uint,
@@ -140,7 +149,7 @@ pub unsafe fn io_uring_enter(
     ) as _)
 }
 
-#[cfg(feature = "direct-syscall")]
+#[cfg(all(feature = "direct-syscall", not(feature = "rustix")))]
 pub unsafe fn io_uring_enter(
     fd: c_int,
     to_submit: c_uint,

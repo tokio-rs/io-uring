@@ -16,4 +16,5 @@ socket2 = "0.5"
 
 [features]
 direct-syscall = [ "io-uring/direct-syscall" ]
+rustix = [ "io-uring/rustix" ]
 ci = []
