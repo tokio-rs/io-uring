@@ -60,10 +60,13 @@ impl CompletionStatus {
     pub fn is_empty(&self) -> bool {
         // SAFETY: both pointers are valid for the life of the ring, per the
         // contract on `CompletionQueue::status`, and are only read here. The
-        // head is advanced solely by this library from the owning thread, so a
-        // non-atomic load is sound; the tail is written by the kernel, so it
-        // needs `Acquire` to order against the entries it publishes.
-        unsafe { unsync_load(self.head) == (*self.tail).load(atomic::Ordering::Acquire) }
+        // head may be advanced concurrently by this library, so load it
+        // atomically. The tail needs `Acquire` to order against the entries
+        // published by the kernel.
+        unsafe {
+            (*self.head).load(atomic::Ordering::Relaxed)
+                == (*self.tail).load(atomic::Ordering::Acquire)
+        }
     }
 }
 
