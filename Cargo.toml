@@ -20,6 +20,7 @@ members = [ "io-uring-test", "io-uring-bench" ]
 [features]
 overwrite = [ "bindgen" ]
 direct-syscall = [ "sc" ]
+# This feature has no effect and is kept for compatibility.
 io_safety = []
 
 [dependencies]

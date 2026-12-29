@@ -55,11 +55,8 @@ pub mod types;
 
 use std::marker::PhantomData;
 use std::mem::ManuallyDrop;
-use std::os::unix::io::{AsRawFd, FromRawFd, RawFd};
+use std::os::unix::io::{AsFd, AsRawFd, BorrowedFd, FromRawFd, RawFd};
 use std::{cmp, io, mem};
-
-#[cfg(feature = "io_safety")]
-use std::os::unix::io::{AsFd, BorrowedFd};
 
 pub use cqueue::{CompletionQueue, CompletionStatus};
 pub use register::Probe;
@@ -723,9 +720,21 @@ impl<S: squeue::EntryMarker, C: cqueue::EntryMarker> AsRawFd for IoUring<S, C> {
     }
 }
 
-#[cfg(feature = "io_safety")]
 impl<S: squeue::EntryMarker, C: cqueue::EntryMarker> AsFd for IoUring<S, C> {
     fn as_fd(&self) -> BorrowedFd<'_> {
         self.fd.as_fd()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::os::unix::io::AsFd;
+
+    use super::IoUring;
+
+    #[test]
+    fn io_uring_implements_as_fd() {
+        fn assert_as_fd<T: AsFd>() {}
+        assert_as_fd::<IoUring>();
     }
 }
